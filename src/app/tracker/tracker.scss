@@ -58,7 +58,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
 .panel-title { font-size: 1.4rem; font-weight: 600; }
 .label { color: var(--muted); margin-bottom: .35rem; }
-.big-value { font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.big-value { font-size: clamp(1.4rem, 2.6vw, 1.85rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 .mid-value { font-size: 1.6rem; font-weight: 600; }
 .stat-split { border-right: 1px solid var(--border); }
 .pill { display: inline-flex; align-items: center; gap: 2px; font-size: .8rem; font-weight: 600; padding: .2rem .55rem; border-radius: 6px; background: var(--chip); color: var(--muted);
