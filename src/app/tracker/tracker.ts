@@ -616,9 +616,9 @@ export class Tracker {
     const span = end - start;
     const ticks = [start];
     const step = this.tickStepMs(span);
-    const minGap = span * 0.08;
+    const minGap = span * 0.05;
     const next = new Date(start);
-    next.setMinutes(60, 0, 0);
+    next.setMinutes(step < HOUR_MS && next.getMinutes() < 30 ? 30 : 60, 0, 0);
     while (next.getTime() < end) {
       const t = next.getTime();
       if (t - ticks[ticks.length - 1] >= minGap && end - t >= minGap) ticks.push(t);
@@ -632,10 +632,9 @@ export class Tracker {
   }
 
   private tickStepMs(span: number) {
-    if (span <= 9 * HOUR_MS) return HOUR_MS;
-    if (span <= 14 * HOUR_MS) return 2 * HOUR_MS;
-    if (span <= 20 * HOUR_MS) return 3 * HOUR_MS;
-    return 4 * HOUR_MS;
+    if (span <= 9 * HOUR_MS) return HOUR_MS / 2;
+    if (span <= 14 * HOUR_MS) return HOUR_MS;
+    return 2 * HOUR_MS;
   }
 
   private xRatio(t: number, domain: XDomain) {
