@@ -98,7 +98,6 @@ function symbolColor(symbol: string) {
 
 /** sessionStorage key for the current tab, group filter and chart. */
 const VIEW_KEY = 'tracker.view';
-// Theme outlives the tab, so it goes in localStorage rather than sessionStorage.
 const THEME_KEY = 'tracker.theme';
 
 @Component({
@@ -698,7 +697,7 @@ export class Tracker {
     effect(() => {
       const view = { tab: this.tab(), group: this.groupFilter(), symbol: this.chartSymbol(), range: this.range(), list: this.listMode() };
       if (!this.restored) return;
-      try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch { /* storage unavailable */ }
+      try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch { /* storage unavailable */ }
     });
   }
 
@@ -716,10 +715,10 @@ export class Tracker {
 
   private restored = false;
 
-  /** Re-apply the tab, group filter and chart saved in sessionStorage, ignoring stale values. */
+  /** Re-apply the tab, group filter and chart saved in localStorage, ignoring stale values. */
   private restoreView() {
     try {
-      const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? 'null');
+      const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null');
       if (v && v.tab in this.defs) {
         this.tab.set(v.tab);
         if (typeof v.group === 'string' && this.defs[v.tab as Tab].some((d) => d.group === v.group)) this.groupFilter.set(v.group);
