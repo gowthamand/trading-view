@@ -27,6 +27,33 @@ export interface Instrument extends Def {
 type Tab = 'indices' | 'futures' | 'commodities' | 'stocks' | 'currencies';
 type SortKey = 'symbol' | 'group' | 'last' | 'changePct' | 'volume' | 'high52' | 'low52';
 type Range = '1D' | '1W' | '1M' | '3M' | '6M' | '1Y' | '3Y' | '5Y' | '10Y' | 'ALL';
+type XDomain = { start: number; end: number };
+type XLabel = { t: number; x: number };
+
+const HOUR_MS = 3600_000;
+const INDIA_MARKET_OPEN = [9, 15] as const;
+const INDIA_MARKET_CLOSE = [15, 30] as const;
+const SESSION_MS_BY_GROUP: Record<string, number> = {
+  US: 6.5 * HOUR_MS,
+  Asia: 6.5 * HOUR_MS,
+  Europe: 8.5 * HOUR_MS,
+  'Global Index': 23 * HOUR_MS,
+  Rates: 23 * HOUR_MS,
+  Metals: 23 * HOUR_MS,
+  Energy: 23 * HOUR_MS,
+  Agriculture: 23 * HOUR_MS,
+  Livestock: 23 * HOUR_MS,
+  INR: 24 * HOUR_MS,
+  Forex: 24 * HOUR_MS,
+  Majors: 24 * HOUR_MS,
+  Crypto: 24 * HOUR_MS,
+};
+const SESSION_MS_BY_SYMBOL: Record<string, number> = {
+  SSE: 5.5 * HOUR_MS,
+  ASX200: 6 * HOUR_MS,
+  TAIEX: 4.5 * HOUR_MS,
+  STI: 8 * HOUR_MS,
+};
 
 /** Button -> Yahoo range, bar interval and axis date format. */
 const RANGES: Record<Range, { range: string; interval: string; axis: string; tip: string }> = {
@@ -521,19 +548,32 @@ export class Tracker {
     const { lo, hi } = this.bounds();
     return [0, 1, 2, 3].map((i) => hi - ((hi - lo) * i) / 3);
   });
+  readonly xDomain = computed(() => {
+    const s = this.series();
+    return s.length ? this.marketDomain(s) : null;
+  });
   readonly path = computed(() => {
     const s = this.series();
-    const line = s.map((p, i) => `${i ? 'L' : 'M'}${this.px(i).toFixed(1)},${this.py(p.c).toFixed(1)}`).join('');
-    return { line, area: s.length ? `${line}L${this.W},${this.H}L0,${this.H}Z` : '' };
+    const points = s.map((p, i) => ({ x: this.px(i), y: this.py(p.c) }));
+    const line = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
+    const firstX = points[0]?.x ?? 0;
+    const lastX = points[points.length - 1]?.x ?? this.W;
+    return { line, area: s.length ? `${line}L${lastX.toFixed(1)},${this.H}L${firstX.toFixed(1)},${this.H}Z` : '' };
   });
   readonly hoverIdx = computed(() => (this.hover() >= 0 ? this.hover() : this.series().length - 1));
   /** The last point follows the live price (its candle is still open), so label it Live, not Close. */
   readonly hoverIsLive = computed(() => this.hoverIdx() === this.series().length - 1 && !!this.chartDef()?.live);
   readonly hoverPoint = computed(() => this.series()[this.hoverIdx()]);
-  readonly xLabels = computed(() => {
+  readonly xLabels = computed<XLabel[]>(() => {
     const s = this.series();
+    const domain = this.xDomain();
+    if (!s.length) return [];
+    if (domain) return this.timeTicks(domain.start, domain.end).map((t) => ({ t, x: this.xRatio(t, domain) * 100 }));
     const n = Math.min(8, s.length);
-    return Array.from({ length: n }, (_, i) => s[Math.round((i * (s.length - 1)) / Math.max(1, n - 1))]);
+    return Array.from({ length: n }, (_, i) => {
+      const idx = Math.round((i * (s.length - 1)) / Math.max(1, n - 1));
+      return { t: s[idx].t, x: (idx / Math.max(1, s.length - 1)) * 100 };
+    });
   });
   readonly periodChange = computed(() => {
     const s = this.series();
@@ -548,7 +588,66 @@ export class Tracker {
   /** Green when the selected period is up, red when down. */
   readonly trendColor = computed(() => ((this.periodChange()?.pct ?? 0) >= 0 ? '#16a34a' : '#e11d48'));
 
-  px = (i: number) => (i / Math.max(1, this.series().length - 1)) * this.W;
+  private marketDomain(s: Point[]): XDomain | null {
+    if (this.range() !== '1D') return null;
+    const d = this.chartDef();
+    if (this.isIndianChart(d)) {
+      const open = new Date(s[0].t);
+      const close = new Date(s[0].t);
+      open.setHours(INDIA_MARKET_OPEN[0], INDIA_MARKET_OPEN[1], 0, 0);
+      close.setHours(INDIA_MARKET_CLOSE[0], INDIA_MARKET_CLOSE[1], 0, 0);
+      return { start: open.getTime(), end: Math.max(close.getTime(), s[s.length - 1].t) };
+    }
+    const sessionMs = this.marketSessionMs(d);
+    if (!sessionMs) return null;
+    const start = s[0].t;
+    return { start, end: Math.max(start + sessionMs, s[s.length - 1].t) };
+  }
+
+  private marketSessionMs(d: Instrument | undefined) {
+    return d ? SESSION_MS_BY_SYMBOL[d.symbol] ?? SESSION_MS_BY_GROUP[d.group] ?? null : null;
+  }
+
+  private isIndianChart(d: Instrument | undefined) {
+    return d?.group === 'India' || /\.NS$/.test(d?.yahoo ?? '') || /\^NSE|\^BSE/.test(d?.yahoo ?? '');
+  }
+
+  private timeTicks(start: number, end: number) {
+    const span = end - start;
+    const ticks = [start];
+    const step = this.tickStepMs(span);
+    const minGap = span * 0.08;
+    const next = new Date(start);
+    next.setMinutes(60, 0, 0);
+    while (next.getTime() < end) {
+      const t = next.getTime();
+      if (t - ticks[ticks.length - 1] >= minGap && end - t >= minGap) ticks.push(t);
+      next.setTime(t + step);
+    }
+    if (ticks[ticks.length - 1] !== end) {
+      if (end - ticks[ticks.length - 1] < minGap && ticks.length > 1) ticks[ticks.length - 1] = end;
+      else ticks.push(end);
+    }
+    return ticks;
+  }
+
+  private tickStepMs(span: number) {
+    if (span <= 9 * HOUR_MS) return HOUR_MS;
+    if (span <= 14 * HOUR_MS) return 2 * HOUR_MS;
+    if (span <= 20 * HOUR_MS) return 3 * HOUR_MS;
+    return 4 * HOUR_MS;
+  }
+
+  private xRatio(t: number, domain: XDomain) {
+    return Math.max(0, Math.min(1, (t - domain.start) / Math.max(1, domain.end - domain.start)));
+  }
+
+  px = (i: number) => {
+    const s = this.series();
+    const domain = this.xDomain();
+    if (domain) return this.xRatio(s[i]?.t ?? domain.start, domain) * this.W;
+    return (i / Math.max(1, s.length - 1)) * this.W;
+  };
   py = (v: number) => { const { lo, hi } = this.bounds(); return this.H - ((v - lo) / (hi - lo)) * this.H; };
 
   constructor() {
@@ -661,8 +760,18 @@ export class Tracker {
   onSearch(e: Event) { this.query.set((e.target as HTMLInputElement).value); }
   onChartMove(e: MouseEvent) {
     const el = e.currentTarget as HTMLElement;
-    const n = this.series().length - 1;
-    const ratio = (e.clientX - el.getBoundingClientRect().left) / el.clientWidth;
+    const s = this.series();
+    const n = s.length - 1;
+    if (n < 0) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - el.getBoundingClientRect().left) / el.clientWidth));
+    const domain = this.xDomain();
+    if (domain) {
+      const t = domain.start + ratio * (domain.end - domain.start);
+      let best = 0;
+      for (let i = 1; i < s.length; i++) if (Math.abs(s[i].t - t) < Math.abs(s[best].t - t)) best = i;
+      this.hover.set(best);
+      return;
+    }
     this.hover.set(Math.max(0, Math.min(n, Math.round(ratio * n))));
   }
   /** Price-scale label with just enough decimals to keep ticks distinct. */

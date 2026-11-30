@@ -77,7 +77,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
 .marker { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--trend, var(--primary)); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--trend, var(--primary)); transform: translate(-50%, -50%); pointer-events: none; }
 .tip { position: absolute; transform: translate(12px, -50%); background: var(--tip-bg); color: #fff; padding: .3rem .55rem; border-radius: 6px; white-space: nowrap; pointer-events: none; text-align: center; font-size: .7rem; backdrop-filter: blur(2px);
   b { display: block; font-size: .8rem; font-weight: 600; } small { color: #cbd5e1; font-size: .65rem; } &.flip { transform: translate(calc(-100% - 12px), -50%); } }
-.x-axis { padding-top: .6rem; .active { color: var(--primary); font-weight: 600; } }
+.x-axis { height: 1.7rem; padding-top: .6rem; .active { color: var(--primary); font-weight: 600; } span { position: absolute; transform: translateX(-50%); white-space: nowrap; &:first-child { transform: translateX(0); } &:last-child { transform: translateX(-100%); } } }
 
 /* Watchlist */
 .small-link { cursor: pointer; &:hover { color: var(--primary) !important; } }

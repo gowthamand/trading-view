@@ -81,7 +81,7 @@
                 @if (previousClose(); as pc) { <span class="prev-close-label" [style.top.%]="py(pc) / H * 100">{{ pc | number: dp(pc) }}</span> }
                 @if (hoverPoint(); as hp) {
                   <span class="marker" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100"></span>
-                  <div class="tip" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100" [class.flip]="hoverIdx() > series().length / 2">
+                  <div class="tip" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100" [class.flip]="px(hoverIdx()) > W / 2">
                     <b>{{ cur(chartDef().currency) }}{{ hp.c | number: dp(hp.c) }}</b><small>{{ hoverIsLive() ? 'Live' : 'Close' }} | {{ (hoverIsLive() ? now() : hp.t) | date: rangeCfg().tip }}</small>
                   </div>
                 }
@@ -95,7 +95,7 @@
                 }
               }
             </div>
-            <div class="x-axis d-flex justify-content-between" [class.invisible]="!series().length">@for (p of xLabels(); track $index) { <span [class.d-none]="$index % 2" class="d-sm-inline">{{ p.t | date: rangeCfg().axis }}</span> }</div>
+            <div class="x-axis position-relative" [class.invisible]="!series().length">@for (p of xLabels(); track $index) { <span [style.left.%]="p.x" [class.d-none]="$index % 2 && $index !== xLabels().length - 1" class="d-sm-inline">{{ p.t | date: rangeCfg().axis }}</span> }</div>
           </div>
         </div>
       </section>
