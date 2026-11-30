@@ -504,8 +504,15 @@ export class Tracker {
     return w ? { icon: w.icon, color: w.color } : { icon: symbol.replace(/[^A-Z0-9&]/gi, '').slice(0, 2), color: symbolColor(symbol) };
   }
   readonly chartBadge = computed(() => this.badge(this.chartSymbol(), this.chartDef()?.yahoo));
+  readonly previousClose = computed(() => {
+    const d = this.chartDef();
+    const close = d?.live && Number.isFinite(d.last) && Number.isFinite(d.change) ? d.last - d.change : null;
+    return close && close > 0 ? close : null;
+  });
   readonly bounds = computed(() => {
     const v = this.series().map((p) => p.c);
+    const prev = this.previousClose();
+    if (prev) v.push(prev);
     if (!v.length) return { lo: 0, hi: 1 };
     const lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * 0.1 || hi * 0.01;
     return { lo: lo - pad, hi: hi + pad };

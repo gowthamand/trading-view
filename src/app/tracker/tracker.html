@@ -71,10 +71,14 @@
                 <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none">
                   <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" [attr.stop-color]="trendColor()" stop-opacity=".22"/><stop offset="1" [attr.stop-color]="trendColor()" stop-opacity="0"/></linearGradient></defs>
                   @for (t of yTicks(); track $index) { <line x1="0" [attr.x2]="W" [attr.y1]="py(t)" [attr.y2]="py(t)" class="grid"/> }
+                  @if (previousClose(); as pc) {
+                    <line x1="0" [attr.x2]="W" [attr.y1]="py(pc)" [attr.y2]="py(pc)" class="prev-close" vector-effect="non-scaling-stroke"/>
+                  }
                   <path [attr.d]="path().area" fill="url(#fill)" stroke="none"/>
                   <path [attr.d]="path().line" class="stroke" vector-effect="non-scaling-stroke"/>
                   <line [attr.x1]="px(hoverIdx())" [attr.x2]="px(hoverIdx())" y1="0" [attr.y2]="H" class="cursor" vector-effect="non-scaling-stroke"/>
                 </svg>
+                @if (previousClose(); as pc) { <span class="prev-close-label" [style.top.%]="py(pc) / H * 100">{{ pc | number: dp(pc) }}</span> }
                 @if (hoverPoint(); as hp) {
                   <span class="marker" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100"></span>
                   <div class="tip" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100" [class.flip]="hoverIdx() > series().length / 2">
