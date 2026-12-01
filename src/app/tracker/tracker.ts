@@ -74,7 +74,7 @@ const RANGES: Record<Range, { range: string; interval: string; axis: string; tip
 const STOCK_DOMAINS: Record<string, string> = {
   RELIANCE: 'ril.com', TCS: 'www.tcs.com', HDFCBANK: 'hdfcbank.com', ICICIBANK: 'icicibank.com', INFY: 'infosys.com',
   SBIN: 'onlinesbi.sbi', BHARTIARTL: 'airtel.in', LT: 'larsentoubro.com', TMCV: 'tatamotors.com',
-  SOUTHBANK: 'southindianbank.com', TATASTEEL: 'tatasteel.com', TMB: 'tmb.in',
+  SOUTHBANK: 'www.southindianbank.com', TATASTEEL: 'tatasteel.com', TMB: 'tmb.in',
   TATACHEM: 'tatachemicals.com', MANAPPURAM: 'manappuram.com', KTKBANK: 'karnatakabank.com',
   DRREDDY: 'drreddys.com', SENCO: 'sencogoldanddiamonds.com',
   NATCOPHARM: 'natcopharma.co.in', WIPRO: 'wipro.com', ZYDUSLIFE: 'zyduslife.com',
