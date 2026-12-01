@@ -382,7 +382,7 @@ export class Tracker {
     })),
   );
   /** Every instrument shown anywhere, for chart lookups. */
-  readonly everything = computed(() => [...this.all(), ...this.watchGroups().flatMap((g) => g.rows)]);
+  readonly everything = computed(() => [...this.all(), ...this.withQuotes([...this.watchDefs, ...this.stockDefs].flatMap((g) => g.items))]);
 
   /**
    * The headline price split into characters. Each carries a `key`: unchanged characters keep
