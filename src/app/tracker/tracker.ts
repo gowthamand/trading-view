@@ -351,6 +351,7 @@ export class Tracker {
   logoFailed(symbol: string) { this.brokenLogos.update((s) => new Set(s).add(symbol)); }
 
   readonly tab = signal<Tab>('indices');
+  readonly tabLabel = computed(() => this.tabs.find((t) => t.key === this.tab())?.label ?? '');
   readonly query = signal('');
   readonly sortKey = signal<SortKey>('changePct'); // biggest fallers first
   readonly sortAsc = signal(true);
