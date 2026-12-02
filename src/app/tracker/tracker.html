@@ -34,8 +34,8 @@
       <section class="panel h-100 d-flex flex-column">
         <div class="d-flex flex-wrap align-items-start gap-3">
           <div class="me-auto">
-            <div class="label d-flex align-items-center gap-2">@if (logoUrl(chartSymbol()) && !brokenLogos().has(chartSymbol())) {<img class="chart-logo wl-logo" [src]="logoUrl(chartSymbol())" alt="" (error)="logoFailed(chartSymbol())">} @else {<i class="chart-logo wl-icon" [style.background]="chartBadge().color">{{ chartBadge().icon }}</i>}{{ chartDef()?.name }}
-              <span class="live-tag" [class.on]="chartDef()?.live"><i></i>{{ chartDef()?.live ? 'Live' : 'Loading' }}</span>
+            <div class="label d-flex align-items-center gap-2">@if (logoUrl(chartSymbol()) && !brokenLogos().has(chartSymbol())) {<img class="chart-logo wl-logo" [src]="logoUrl(chartSymbol())" alt="" (error)="logoFailed(chartSymbol())">} @else {<i class="chart-logo wl-icon" [style.background]="chartBadge().color">{{ chartBadge().icon }}</i>}{{ chartDef().name }}
+              <span class="live-tag" [class.on]="chartDef().live"><i></i>{{ chartDef().live ? 'Live' : 'Loading' }}</span>
             </div>
             <div class="d-flex align-items-center gap-2">
               @if (chartDef().live) {
@@ -76,9 +76,11 @@
                 @if (previousClose(); as pc) { <span class="prev-close-label" [style.top.%]="py(pc) / H * 100">{{ pc | number: dp(pc) }}</span> }
                 @if (hoverPoint(); as hp) {
                   <span class="marker" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100"></span>
+                  @if (hover() >= 0) {
                   <div class="tip" [style.left.%]="px(hoverIdx()) / W * 100" [style.top.%]="py(hp.c) / H * 100" [class.flip]="px(hoverIdx()) > W / 2">
                     <b>{{ cur(chartDef().currency) }}{{ hp.c | number: dp(hp.c) }}</b><small>{{ hoverIsLive() ? 'Live' : 'Close' }} | {{ (hoverIsLive() ? now() : hp.t) | date: rangeCfg().tip }}</small>
                   </div>
+                  }
                 }
               } @else {
                 @if (chartLoading()) {
